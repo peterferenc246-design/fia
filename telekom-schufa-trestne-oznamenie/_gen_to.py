@@ -41,6 +41,21 @@ POZN={"de":"Nichtamtliche Übersetzung. Rechtsverbindlich ist die deutsche Origi
  "fr":"Traduction non officielle. Seule fait foi la version originale allemande du 11.07.2024, signée par signature électronique qualifiée (QES).",
  "sv":"Inofficiell översättning. Rättsligt bindande är den tyska originalversionen av den 11.07.2024, undertecknad med kvalificerad elektronisk underskrift (QES)."}
 
+POPIS={"de":"Kontoauszug — Zahlungen für den Internetanschluss der Telekom (Beweis)",
+ "en":"Bank statement — payments for the Telekom internet connection (evidence)",
+ "sk":"Výpis z bankového účtu — úhrady za internetové pripojenie Telekom (dôkaz)",
+ "hr":"Izvod s bankovnog računa — plaćanja za internetsku vezu Telekom (dokaz)",
+ "pl":"Wyciąg bankowy — płatności za łącze internetowe Telekom (dowód)",
+ "es":"Extracto bancario — pagos por la conexión a internet de Telekom (prueba)",
+ "it":"Estratto conto — pagamenti per la connessione internet Telekom (prova)",
+ "fr":"Relevé bancaire — paiements pour la connexion internet Telekom (preuve)",
+ "sv":"Kontoutdrag — betalningar för Telekoms internetanslutning (bevis)"}
+IMGB="https://cdn.jsdelivr.net/gh/peterferenc246-design/fia@main/telekom-schufa-trestne-oznamenie/img/"
+def obrazky(L):
+    return ('<figure class="dok"><img src="'+IMGB+'banka-1.jpg" alt="">'
+            '<img src="'+IMGB+'banka-2.jpg" alt="">'
+            '<figcaption>'+H.escape(POPIS[L])+'</figcaption></figure>')
+
 def odseky(t):
     """text z PDF -> odseky; nadpisy a odrazky rozpozna heuristicky"""
     t = re.sub(r'\n{3,}', '\n\n', t.strip())
@@ -67,13 +82,17 @@ def odseky(t):
 
 def blok(L):
     h, li = [], []
+    vlozene=False
     for typ, s in odseky(TXT[L]):
         if typ == "li":
             li.append("<li>"+H.escape(s)+"</li>"); continue
         if li:
             h.append("<ul>"+"".join(li)+"</ul>"); li = []
         h.append(("<h4>" if typ == "h" else "<p>") + H.escape(s) + ("</h4>" if typ == "h" else "</p>"))
+        if (not vlozene) and typ=="p" and "108" in s and ("40" in s or "68" in s):
+            h.append(obrazky(L)); vlozene=True
     if li: h.append("<ul>"+"".join(li)+"</ul>")
+    if not vlozene: h.append(obrazky(L))
     return "".join(h)
 
 flags = "".join(f'<button class="f{" on" if L=="de" else ""}" data-l="{L}">'
@@ -121,6 +140,9 @@ body{{margin:0;background:#f4f6f9;color:#22303f;
 .mark b{{color:var(--navy)}}
 .note{{background:var(--yellow);border:1px solid var(--gold);border-radius:4px;padding:9px 13px;
  font-size:12.5px;margin-bottom:16px}}
+.dok{{margin:18px 0;padding:14px;background:#f7fafd;border:1px solid var(--bd);border-radius:6px}}
+.dok img{{display:block;max-width:100%;height:auto;border:1px solid var(--bd);border-radius:4px;margin:0 auto 10px}}
+.dok figcaption{{font-size:12.5px;color:#5a6a7d;text-align:center;font-style:italic}}
 .i{{display:none}}
 {show}
 </style></head>
