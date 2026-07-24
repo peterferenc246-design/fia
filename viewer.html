@@ -65,7 +65,7 @@
     <button id="zoomIn" title="Zväčšiť">+</button>
     <span class="spacer"></span>
     <span id="relbar" style="display:none"></span>
-    <a id="dl" class="btn dl" href="#" download>⬇ Podpísaný originál (QES)</a>
+    <a id="dl" class="btn dl" href="#" target="_blank" rel="noopener">⬇ Podpísaný originál (QES)</a>
   </div>
   <nav id="langbar" aria-label="Jazyky dokumentu"></nav>
 </header>
@@ -401,7 +401,13 @@
   var elPages=document.getElementById("pages"), elCur=document.getElementById("cur"),
       elTotal=document.getElementById("total"), elStatus=document.getElementById("status"),
       elErr=document.getElementById("err");
-  document.getElementById("dl").href = ORIG || DOC;
+  (function(){
+    var cieL = ORIG || DOC;
+    var u = new URL(location.href.split("?")[0], location.href);   // vlastný viewer
+    u.searchParams.set("doc", cieL);
+    if (qPage) { u.searchParams.set("page", String(qPage)); u.searchParams.set("qj", String(QALIGN)); }
+    document.getElementById("dl").href = u.toString();
+  })();
   if (!window.pdfjsLib){ fail("PDF.js sa nenačítal."); return; }
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
