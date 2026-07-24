@@ -4,7 +4,7 @@
    hlavicka z originalu, bankove vypisy a podpis."""
 import re, json, html as H, markdown
 
-IMG = "https://cdn.jsdelivr.net/gh/peterferenc246-design/fia@main/telekom-schufa-trestne-oznamenie/img/"
+IMG = "img/"
 ORIG = ("https://cdn.jsdelivr.net/gh/peterferenc246-design/fia@main/telekom-schufa-trestne-oznamenie/"
         "odoslane/22_Strafrechtliche_Mitteilung_Telekom_and_Schufa_DE-HR-EN-FR-PL-IT-SK_signed_with_QES.pdf")
 
