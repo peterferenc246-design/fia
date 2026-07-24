@@ -29,12 +29,30 @@ md = '\n'.join(riadky)
 telo = markdown.markdown(md, extensions=['tables', 'sane_lists'])
 
 # hlavicka z originalu
+EMOJI = "📍📧📞📠🌐✉"
 def stlpec(zoz, vynech=()):
     out = []
-    for t in zoz:
-        t = t.strip()
-        if not t or any(v in t for v in vynech): continue
-        out.append('<div>' + H.escape(t).replace('\n', '<br>') + '</div>')
+    for blok in zoz:
+        blok = blok.strip()
+        if not blok or any(v in blok for v in vynech):
+            continue
+        # z bloku vytiahni emoji a text; emoji patri pred text, nie na samostatny riadok
+        ikona = ""
+        casti = []
+        for r in blok.split("\n"):
+            r = r.strip()
+            if not r:
+                continue
+            ik = "".join(c for c in r if c in EMOJI)
+            txt = "".join(c for c in r if c not in EMOJI).strip(" ,")
+            if ik and not ikona:
+                ikona = ik
+            if txt:
+                casti.append(txt)
+        if not casti:
+            continue
+        text = ", ".join(casti)
+        out.append('<div>' + (ikona + " " if ikona else "") + H.escape(text) + '</div>')
     return ''.join(out)
 
 lav  = stlpec(HEAD["lavo"],  ("SLOVENSKÁ VERZIA", "Neoficiálny preklad"))
