@@ -402,11 +402,21 @@
       elTotal=document.getElementById("total"), elStatus=document.getElementById("status"),
       elErr=document.getElementById("err");
   (function(){
-    var cieL = ORIG || DOC;
-    var u = new URL(location.href.split("?")[0], location.href);   // vlastný viewer
-    u.searchParams.set("doc", cieL);
-    if (qPage) { u.searchParams.set("page", String(qPage)); u.searchParams.set("qj", String(QALIGN)); }
-    document.getElementById("dl").href = u.toString();
+    var src = ORIG || DOC;                          // priamy PDF (nie viewer!)
+    var dl = document.getElementById("dl");
+    if(!dl) return;
+    dl.href = src;                                   // fallback pre pravý klik / bez JS
+    dl.removeAttribute("target");
+    dl.setAttribute("download","");
+    dl.addEventListener("click", function(ev){
+      ev.preventDefault();
+      var name = (src.split("?")[0].split("/").pop() || "original.pdf");
+      fetch(src).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
+        var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      }).catch(function(){ window.open(src, "_blank", "noopener"); });   // fallback: otvor PDF
+    });
   })();
   if (!window.pdfjsLib){ fail("PDF.js sa nenačítal."); return; }
   pdfjsLib.GlobalWorkerOptions.workerSrc =
