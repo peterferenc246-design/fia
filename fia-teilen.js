@@ -15,6 +15,7 @@
     r.querySelectorAll('.posttext.'+lang).forEach(function(e){e.style.display='block';});
     r.querySelectorAll('label.flag').forEach(function(f){f.style.borderColor=(f.getAttribute('data-lang')===lang)?'#1F3864':'transparent';});
     var hb=r.querySelector('.homebtn');if(hb&&HOME[lang])hb.textContent=HOME[lang];
+    r.querySelectorAll('.sortsel option').forEach(function(o){var d=o.getAttribute('data-i18n');if(d){try{var mm=JSON.parse(d);if(mm[lang])o.textContent=mm[lang];}catch(e){}}});
     setStored(lang);
   }
   function sortCards(key){
