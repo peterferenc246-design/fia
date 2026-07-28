@@ -1,6 +1,6 @@
 (function(){
   var LANGS=['de','en','sk','hr','pl','es','it','fr','sv'];
-  var HOME={de:'\u2190 Zur Startseite',en:'\u2190 Back to homepage',sk:'\u2190 Na domovsk\u00fa str\u00e1nku',hr:'\u2190 Na po\u010detnu stranicu',pl:'\u2190 Strona g\u0142\u00f3wna',es:'\u2190 A la p\u00e1gina principal',it:'\u2190 Alla home',fr:'\u2190 Retour \u00e0 l\u2019accueil',sv:'\u2190 Till startsidan'};
+  var HOME={de:'\u2190 Zur Startseite',en:'\u2190 Back to homepage',sk:'\u2190 Domov',hr:'\u2190 Na po\u010detnu stranicu',pl:'\u2190 Strona g\u0142\u00f3wna',es:'\u2190 A la p\u00e1gina principal',it:'\u2190 Alla home',fr:'\u2190 Retour \u00e0 l\u2019accueil',sv:'\u2190 Till startsidan'};
   function root(){return document.getElementById('fia-teilen');}
   function getStored(){try{return localStorage.getItem('fiaLang');}catch(e){return null;}}
   function setStored(l){try{localStorage.setItem('fiaLang',l);}catch(e){}}
