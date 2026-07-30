@@ -48,6 +48,12 @@
   #pages{max-width:900px;margin:10px auto;padding:0 6px;}
   .pagewrap{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4);margin:0 auto 12px;position:relative;}
   .pagewrap .pnum{position:absolute;top:4px;right:8px;font-size:11px;color:#999;}
+  .pagewrap.html-page{padding:16mm 14mm 14mm;font-size:11.5pt;line-height:1.55;color:#1c1c1c;min-height:280mm;}
+  .pagewrap.html-page p{margin:0 0 3mm;}
+  .pagewrap.html-page ul{margin:0 0 3mm;padding-left:6mm;}
+  .pagewrap.html-page .sec-heading{font-weight:700;color:var(--navy);font-size:12.5pt;margin:5mm 0 2mm;}
+  .pagewrap.html-page img{max-width:100%;margin:2mm 0;border:1px solid #ddd;}
+  .pagewrap.html-page .doctitle{color:var(--navy);font-size:15pt;text-align:center;margin:0 26mm 8mm 0;}
   canvas{display:block;width:100%;height:auto;}
   .linklayer{position:absolute;top:0;left:0;width:100%;height:100%;z-index:2;pointer-events:none;}
   .linklayer a{position:absolute;display:block;pointer-events:auto;}
@@ -423,26 +429,16 @@
       }).catch(function(){ window.open(src, "_blank", "noopener"); });   // fallback: otvor PDF
     });
   })();
-  if (!window.pdfjsLib){ fail("PDF.js sa nenačítal."); return; }
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-
   var pdfDoc=null, wraps=[], rendered={};
   function fail(m){ elErr.style.display="block"; elErr.textContent="Chyba: "+m; elStatus.textContent=""; }
 
-  pdfjsLib.getDocument({url: DOC}).promise.then(function(pdf){
-    pdfDoc = pdf; elTotal.textContent = pdf.numPages;
-    if (TARGET > pdf.numPages) TARGET = 1;
-    return pdf.getPage(1);
-  }).then(function(p1){
-    var vp = p1.getViewport({scale: scale}), ratio = vp.height / vp.width;
-    for (var i=1; i<=pdfDoc.numPages; i++){
-      var w=document.createElement("div");
-      w.className="pagewrap"; w.dataset.page=i;
-      w.style.paddingBottom=(ratio*100)+"%";
-      w.innerHTML='<span class="pnum">'+i+'</span>';
-      elPages.appendChild(w); wraps.push(w);
-    }
+  // ---- HTML klon (od 30.07.2026): doc/doc2 môže byť .html namiesto .pdf ----
+  // Rovnaký toolbar, rovnaká langbar/jumpTo/scroll logika — mení sa len spôsob
+  // naplnenia #pages. HTML klon musí sám obsahovať <div class="pagewrap" data-page="N">…</div>
+  // pre každú stranu (rovnaká trieda ako PDF, takže CSS/box-shadow/pnum sedia bez zmeny).
+  var IS_HTML = /\.html?(\?|#|$)/i.test(DOC);
+
+  function afterPagesReady(){
     var io=new IntersectionObserver(function(es){
       es.forEach(function(e){ if(e.isIntersecting) renderPage(+e.target.dataset.page); });
       updateCurrent();
@@ -451,7 +447,51 @@
     window.addEventListener("scroll", throttle(updateCurrent,200));
     elStatus.textContent="";
     jumpTo(TARGET, 0, QJUMP);
-  }).catch(function(e){ fail(e && e.message ? e.message : String(e)); });
+  }
+
+  if (IS_HTML){
+    fetch(DOC).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.text();
+    }).then(function(txt){
+      var doc = new DOMParser().parseFromString(txt, "text/html");
+      var found = doc.querySelectorAll(".pagewrap");
+      if (!found.length) throw new Error("HTML klon neobsahuje žiadnu .pagewrap stranu.");
+      found.forEach(function(src, idx){
+        var w = document.createElement("div");
+        w.className = "pagewrap html-page";
+        w.dataset.page = idx+1;
+        w.innerHTML = src.innerHTML;
+        var pn = w.querySelector(".pnum");
+        if(!pn){ pn=document.createElement("span"); pn.className="pnum"; w.appendChild(pn); }
+        pn.textContent = idx+1;
+        elPages.appendChild(w); wraps.push(w);
+      });
+      elTotal.textContent = wraps.length;
+      if (TARGET > wraps.length) TARGET = 1;
+      afterPagesReady();
+    }).catch(function(e){ fail(e && e.message ? e.message : String(e)); });
+  } else {
+    if (!window.pdfjsLib){ fail("PDF.js sa nenačítal."); return; }
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+
+    pdfjsLib.getDocument({url: DOC}).promise.then(function(pdf){
+      pdfDoc = pdf; elTotal.textContent = pdf.numPages;
+      if (TARGET > pdf.numPages) TARGET = 1;
+      return pdf.getPage(1);
+    }).then(function(p1){
+      var vp = p1.getViewport({scale: scale}), ratio = vp.height / vp.width;
+      for (var i=1; i<=pdfDoc.numPages; i++){
+        var w=document.createElement("div");
+        w.className="pagewrap"; w.dataset.page=i;
+        w.style.paddingBottom=(ratio*100)+"%";
+        w.innerHTML='<span class="pnum">'+i+'</span>';
+        elPages.appendChild(w); wraps.push(w);
+      }
+      afterPagesReady();
+    }).catch(function(e){ fail(e && e.message ? e.message : String(e)); });
+  }
 
   function jumpTo(n, tries, align){
     if (!wraps.length) return;
