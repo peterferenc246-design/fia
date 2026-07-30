@@ -143,7 +143,7 @@
       a.rel = "noopener";
     } else if (L.doc === ACTIVE_DOC) {
       a.href = "#";
-      a.onclick = function(ev){ ev.preventDefault(); jumpTo(L.page); setActive(L.code); };
+      a.onclick = function(ev){ ev.preventDefault(); jumpTo(L.page); setActive(L.code); lockedLang = L.code; };
     } else {
       // jazyk žije v druhom súbore -> reload viewera s prepnutým doc
       var u = new URL(location.href);
@@ -387,7 +387,23 @@
     relButtonEl = rb;
     relbarEl.style.display = "";
   }
-  (function(){ var best=null; langs.forEach(function(L){ if(L.doc===ACTIVE_DOC && L.page<=TARGET){ if(!best||L.page>=best.page) best=L; } }); updateLabels(best?best.code:"SK"); })();
+  var lockedLang = null;   // jazyk, na ktorom je scroll uzamknutý (mení sa len klikom na vlajku)
+  function sameDocLangsSorted(){
+    return langs.filter(function(L){ return L.doc === ACTIVE_DOC && !L.ext; })
+                .sort(function(a,b){ return a.page - b.page; });
+  }
+  function langRange(code){
+    var sd = sameDocLangsSorted();
+    for (var i=0;i<sd.length;i++){
+      if (sd[i].code === code){
+        var start = sd[i].page;
+        var end = (i+1 < sd.length) ? (sd[i+1].page - 1) : (wraps.length || start);
+        return {start:start, end:Math.max(start,end)};
+      }
+    }
+    return {start:1, end:wraps.length || 1};
+  }
+  (function(){ var best=null; langs.forEach(function(L){ if(L.doc===ACTIVE_DOC && L.page<=TARGET){ if(!best||L.page>=best.page) best=L; } }); updateLabels(best?best.code:"SK"); lockedLang = best?best.code:null; })();
 
   function setActive(code){
     bar.querySelectorAll("a").forEach(function(a){
@@ -530,7 +546,7 @@
         else if (tries < 3)
           setTimeout(function(){ jumpTo(n, tries+1, align); }, 250);
       } else if (tries < 10){
-        var cur = parseInt(elCur.textContent, 10) || 1;
+        var cur = absoluteBestPage();
         if (cur !== n) setTimeout(function(){ jumpTo(n, tries+1); }, 130);
       }
     };
@@ -596,12 +612,32 @@
       pdfDoc.getPageIndex(d[0]).then(function(idx){ jumpTo(idx+1); }).catch(function(){});
     }).catch(function(){});
   }
-  function updateCurrent(){
+  function absoluteBestPage(){
     var mid=window.scrollY+window.innerHeight/3, best=1;
     for (var i=0;i<wraps.length;i++){
       if (wraps[i].offsetTop<=mid) best=i+1; else break;
     }
-    elCur.textContent=best;
+    return best;
+  }
+  function updateCurrent(){
+    var best = absoluteBestPage();
+    if (lockedLang){
+      var rng = langRange(lockedLang);
+      var hdr = document.querySelector("header"), off = (hdr?hdr.offsetHeight:0)+4;
+      if (best < rng.start){
+        window.scrollTo(0, Math.max(0, wraps[rng.start-1].offsetTop - off));
+        best = rng.start;
+      } else if (best > rng.end){
+        var lastWrap = wraps[rng.end-1];
+        var maxScroll = lastWrap.offsetTop + lastWrap.offsetHeight - window.innerHeight + off;
+        if (window.scrollY > maxScroll) window.scrollTo(0, Math.max(0,maxScroll));
+        best = rng.end;
+      }
+      elCur.textContent = (best - rng.start + 1);
+      elTotal.textContent = (rng.end - rng.start + 1);
+    } else {
+      elCur.textContent=best;
+    }
     activeByPage(best);
   }
   function throttle(fn,ms){var t=0;return function(){var n=Date.now();if(n-t>ms){t=n;fn();}};}
@@ -610,7 +646,7 @@
   document.getElementById("zoomOut").onclick=function(){rezoom(scale/1.25);};
   function rezoom(s){
     scale=Math.min(3,Math.max(0.6,s));
-    var cur=parseInt(elCur.textContent,10)||1;
+    var cur=absoluteBestPage();
     rendered={};
     wraps.forEach(function(w){w.querySelectorAll("canvas").forEach(function(c){c.remove();});});
     renderPage(cur);
