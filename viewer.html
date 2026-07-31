@@ -106,7 +106,7 @@
        doc   = URL primárneho PDF  (alebo skratka)
        doc2  = URL sekundárneho PDF (voliteľné — jazyky mimo primárneho)
        page  = úvodná strana v primárnom PDF
-       langs = CODE:PAGE[:2|:o],...   tretí token "2" = jazyk žije v doc2;
+       langs = CODE:PAGE[:2|:o|:1:URL],...   tretí token "2"=doc2, "o"=ext; štvrtý token = URL-encoded doc URL pre vlastný klon
                "o" = vlajka je externý odkaz na orig= (reálne odoslaný podpísaný originál, nový tab)
        qes   = PAGE[:DOC[:ALIGN]]  strana s vizuálnym QES podpisom -> tlačidlo "✍ QES"
                za poslednou vlajkou. ZADÁVA SA VŽDY RUČNE (poloha podpisu aj podpisový
@@ -140,7 +140,7 @@
   // ---- jazyková lišta ----
   var langs = LANGS ? LANGS.split(",").map(function(s){
     var p = s.split(":");
-    return { code: p[0].toUpperCase(), page: parseInt(p[1], 10) || 1, doc: p[2] === "2" ? 2 : 1, ext: p[2] === "o" };
+    return { code: p[0].toUpperCase(), page: parseInt(p[1], 10) || 1, doc: p[2] === "2" ? 2 : 1, ext: p[2] === "o", url: p.slice(3).join(":") || "" };
   }) : [];
   var bar = document.getElementById("langbar");
   langs.forEach(function(L){
@@ -159,7 +159,8 @@
     } else {
       // jazyk žije v druhom súbore -> reload viewera s prepnutým doc
       var u = new URL(location.href);
-      u.searchParams.set("d", String(L.doc === 2 ? 2 : 1));
+      if (L.url) { u.searchParams.set("doc", decodeURIComponent(L.url)); u.searchParams.set("d", "1"); }
+      else { u.searchParams.set("d", String(L.doc === 2 ? 2 : 1)); }
       u.searchParams.set("page", String(L.page));
       a.href = u.toString();
     }
