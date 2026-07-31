@@ -153,7 +153,7 @@
       a.href = ORIG || "#";
       a.target = "_blank";
       a.rel = "noopener";
-    } else if (L.doc === ACTIVE_DOC) {
+    } else if (L.doc === ACTIVE_DOC && !L.url) {
       a.href = "#";
       a.onclick = function(ev){ ev.preventDefault(); jumpTo(L.page); setActive(L.code); lockedLang = L.code; };
     } else {
