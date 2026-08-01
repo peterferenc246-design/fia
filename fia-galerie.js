@@ -8,7 +8,13 @@
 
     /* ---------- JAZYK ---------- */
     var LS = 'fiaLang';
+    var VALID = ['de','en','sk','hr','pl','es','it','fr','sv'];
+    function urlLang() {
+      try { var p = new URLSearchParams(location.search).get('lang'); return (p && VALID.indexOf(p) >= 0) ? p : null; } catch (e) { return null; }
+    }
     function curLang() {
+      var u = urlLang();
+      if (u) { try { localStorage.setItem(LS, u); } catch (e) {} return u; }
       var s = '';
       try { s = localStorage.getItem(LS) || ''; } catch (e) {}
       if (!s) {
