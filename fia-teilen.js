@@ -4,7 +4,8 @@
   function root(){return document.getElementById('fia-teilen');}
   function getStored(){try{return localStorage.getItem('fiaLang');}catch(e){return null;}}
   function setStored(l){try{localStorage.setItem('fiaLang',l);}catch(e){}}
-  function curLang(){var s=getStored();return (s&&LANGS.indexOf(s)>=0)?s:'de';}
+  function urlLang(){try{var p=new URLSearchParams(location.search).get('lang');return (p&&LANGS.indexOf(p)>=0)?p:null;}catch(e){return null;}}
+  function curLang(){var u=urlLang();if(u){setStored(u);return u;}var s=getStored();return (s&&LANGS.indexOf(s)>=0)?s:'de';}
   function apply(lang){
     var r=root();if(!r)return;
     if(LANGS.indexOf(lang)<0)lang='de';
