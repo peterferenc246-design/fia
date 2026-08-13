@@ -217,8 +217,9 @@
     document.body.appendChild(SUMBOX);
     return SUMBOX;
   }
-  // JEDINÝ ZDROJ textu = súhrnný modál na karte registra (#303).
-  // Viewer si ho odtiaľ načíta a len zobrazí; nikde sa nekopíruje.
+  // JEDINÝ ZDROJ textu = suhrny{} v _data/fia_data.json statického registra (fia-fox-web).
+  // Legacy zdroj (WP #303 modál) ostáva ako fallback pre staršie položky, ktoré tam ešte žijú.
+  var SUMSRC_STATIC="https://raw.githubusercontent.com/peterferenc246-design/fia-fox-web/main/_data/fia_data.json";
   var SUMSRC="https://public-api.wordpress.com/wp/v2/sites/foxprof.club/pages/303?_fields=content";
   function paintSum(){
     if(!SUMDATA||!SUMBOX) return;
@@ -231,21 +232,29 @@
     var b=ensureBox(); b.classList.add("on");
     if(SUMDATA){ paintSum(); return; }
     b.querySelector(".sbc").innerHTML="<p>…</p>";
-    fetch(SUMSRC).then(function(r){ return r.json(); }).then(function(j){
-      var html=(j&&j.content&&j.content.rendered)||"";
-      var doc=new DOMParser().parseFromString(html,"text/html");
-      var mod=doc.getElementById(SUMU);
-      if(!mod) throw new Error("modal nenajdeny");
-      SUMDATA={};
-      [].slice.call(mod.querySelectorAll(".gtl-b")).forEach(function(el){
-        var code=null;
-        [].slice.call(el.classList).forEach(function(c){ if(c!=="gtl-b"&&c.length===2) code=c; });
-        if(code) SUMDATA[code]=el.innerHTML;
-      });
+    fetch(SUMSRC_STATIC).then(function(r){ return r.json(); }).then(function(j){
+      var s=j&&j.suhrny&&j.suhrny[SUMU];
+      if(!s) throw new Error("nie je v statickom registri");
+      SUMDATA=s;
       paintSum();
     }).catch(function(){
-      b.querySelector(".sbc").innerHTML="<p>Súhrn sa nepodarilo načítať. "+
-        '<a href="https://foxprof.club/kauzy-koncept/#'+SUMU+'" target="_blank" rel="noopener">Otvoriť v registri</a></p>';
+      // fallback: legacy WP #303 modál
+      fetch(SUMSRC).then(function(r){ return r.json(); }).then(function(j){
+        var html=(j&&j.content&&j.content.rendered)||"";
+        var doc=new DOMParser().parseFromString(html,"text/html");
+        var mod=doc.getElementById(SUMU);
+        if(!mod) throw new Error("modal nenajdeny");
+        SUMDATA={};
+        [].slice.call(mod.querySelectorAll(".gtl-b")).forEach(function(el){
+          var code=null;
+          [].slice.call(el.classList).forEach(function(c){ if(c!=="gtl-b"&&c.length===2) code=c; });
+          if(code) SUMDATA[code]=el.innerHTML;
+        });
+        paintSum();
+      }).catch(function(){
+        b.querySelector(".sbc").innerHTML="<p>Súhrn sa nepodarilo načítať. "+
+          '<a href="https://foxprof.club/kauzy-koncept/#'+SUMU+'" target="_blank" rel="noopener">Otvoriť v registri</a></p>';
+      });
     });
   }
 
